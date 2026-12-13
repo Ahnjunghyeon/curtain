@@ -1,0 +1,72 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+body { font-family: "Malgun Gothic", system-ui, sans-serif; }
+button { font: inherit; }
+.stage, .cloth { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cloth { pointer-events: none; }
+.grip {
+  width: 60px; height: 100px; display: block; padding: 0; border: 0;
+  background: transparent;
+  touch-action: none; user-select: none; cursor: grab; outline-offset: -8px;
+}
+.grip:active { cursor: grabbing; }
+
+.moving-grip { position: absolute; left: 0; top: 50%; z-index: 1; visibility: hidden; }
+.cloth { background: #193737; overflow: hidden; }
+.cloth::before {
+  content: ''; position: absolute; inset: 0; transform: translateX(var(--edge,0px));
+  background: url('/teal.webp') 0 0 / 100% 100% no-repeat;
+}
+.cloth[data-theme="red"] { background: #862b17; }
+.cloth[data-theme="red"]::before {
+  background: url('/red.webp') 0 0 / 100% 100% no-repeat;
+}
+.web-stage { background: #276082 url('/atrium.jpg') center / cover no-repeat; }
+.web-copy, .palette { display: flex; align-items: center; gap: 4px; }
+.web-copy {
+  position: absolute; bottom: 5%; left: 50%; transform: translateX(-50%);
+  padding: 6px; border-radius: 32px; background: #182723e8;
+  box-shadow: 0 6px 24px #10272c45; white-space: nowrap;
+}
+.web-copy button {
+  display: flex; align-items: center; gap: 7px; padding: 10px 14px; cursor: pointer;
+  color: #ffefd9; font-size: 14px; background: transparent; border: 1px solid transparent; border-radius: 22px;
+}
+.palette button::before { content: ''; width: 13px; height: 13px; border-radius: 50%; background: #ca4529; border: 1px solid #ffffff55; }
+.palette button:last-child::before { background: #207176; }
+.palette button[aria-pressed="true"] { border-color: #d3b985; }
+.web-copy .demo-button { background: #fae4c8; color: #233b39; }
+
+.grip::before, .grip::after {
+  content: ''; position: absolute; left: 50%; transform: translateX(-50%);
+}
+.grip::before {
+  top: 13px; width: 32px; height: 70px; border-radius: 9px;
+  background: radial-gradient(circle at 50% 42%, #ffdf8c, #99702d 5px, #27180b 7px, transparent 8px),
+    repeating-linear-gradient(87deg, #190e0740 0 1px, transparent 2px 4px),
+    linear-gradient(90deg,#321811,#723d22,#351708);
+  box-shadow: inset 0 0 0 1px #b7793f85,0 3px 7px #160c06ad;
+}
+.grip::after {
+  transform-origin: 50% 0; transform: translateX(-50%) rotate(var(--swing,0deg));
+  top: 44px; width: 30px; height: 30px; border-radius: 50%; border: 4px solid #bd904c;
+  box-shadow: 0 2px 3px #120c08, inset 0 2px 2px #160909ab, inset 0 0 0 1px #ffe0a0;
+  border-top-color: #956024; border-bottom-color: #eed08d;
+}
+
+.grip-label {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  transform: translateX(-50%);
+  padding: 2px 5px;
+  border: 1px solid #9a7147;
+  border-radius: 5px;
+  background: #241710;
+  color: #fff1d3;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.grip-label::after { content: '닫기'; }
+.reverse-grip .grip-label::after { content: '열기'; }

@@ -1,0 +1,23 @@
+{
+  "name": "curtain-desktop",
+  "version": "0.4.2",
+  "private": true,
+  "main": "electron/main.cjs",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.cjs",
+    "dev:web": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "electron ."
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "electron": "45.7.0"
+  }
+}
