@@ -1,7 +1,7 @@
 const { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, net,
   protocol, screen, Tray } = require('electron');
 const fs = require('node:fs');
-const { applyWallpaper } = require('./wallpaper.cjs');
+const { createWallpaperSession } = require('./wallpaper.cjs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -16,6 +16,8 @@ let overlay, tray;
 let bounds, nativeMenu;
 let theme = 'teal';
 let preferenceFile;
+let setWallpaper;
+let restoredForExit = false;
 
 function sendTheme() {
   send(overlay, { type: 'theme', theme });
@@ -184,6 +186,17 @@ async function launch() {
   if (!devUrl) configureProtocol();
   const dataDirectory = app.getPath('userData');
   fs.mkdirSync(dataDirectory, { recursive: true });
+  setWallpaper = createWallpaperSession(dataDirectory, path.join(root, 'public'), error => {
+    console.error(error);
+    const details = String(error.stderr || error.message);
+    const message = details.includes('CURTAIN_DYNAMIC_WALLPAPER')
+      ? 'Windows 슬라이드 쇼 또는 추천 배경을 사용 중입니다. 원래 설정을 보존하기 위해 그대로 둡니다.'
+      : details.includes('CURTAIN_ORIGINAL_UNAVAILABLE')
+        ? '현재 배경 원본 파일을 찾지 못해 Windows 배경을 그대로 둡니다.'
+        : 'Windows 배경 변경 또는 복원에 실패했습니다.';
+    if (!shuttingDown) dialog.showErrorBox('배경화면', message);
+  });
+  void setWallpaper('original');
   preferenceFile = path.join(dataDirectory, 'curtain-color.txt');
   try {
     if (fs.readFileSync(preferenceFile, 'utf8').trim() === 'red') theme = 'red';
@@ -202,6 +215,12 @@ async function launch() {
       { label: '커튼 색상', enabled: false },
       { label: '주홍색', type: 'radio', checked: theme === 'red', click: () => chooseTheme('red') },
       { label: '청록색', type: 'radio', checked: theme === 'teal', click: () => chooseTheme('teal') },
+      { type: 'separator' },
+      { label: '배경화면', submenu: [
+        { label: '사용자 배경으로 돌아가기', click: () => setWallpaper('original') },
+        { label: '센과 치히로 배경화면 적용하기 1 (강변)', click: () => setWallpaper('day') },
+        { label: '센과 치히로 배경화면 적용하기 2 (실내)', click: () => setWallpaper('hall') },
+      ] },
     ] },
     { label: '커튼 미리보기', click: () => send(overlay, { type: 'preview' }) },
     {
@@ -224,19 +243,29 @@ async function launch() {
     app.quit();
     return;
   }
-  try {
-    await applyWallpaper(path.join(root, 'public', 'atrium.jpg'), dataDirectory);
-  } catch (error) {
-    console.error(error);
-    if (!shuttingDown) dialog.showErrorBox('커튼', '온천장 배경화면을 적용하지 못했습니다. Windows 개인 설정을 확인해 주세요.');
-  }
+
 }
 
-if (!app.requestSingleInstanceLock()) {
+if (!app.requestSingleInstanceLock() || process.argv.includes('--curtain-quit')) {
   app.quit();
 } else {
-  app.on('second-instance', () => overlay?.moveTop());
-  app.on('before-quit', () => {
+  app.on('second-instance', (_, argv) => {
+    if (argv.includes('--curtain-quit')) app.quit();
+    else overlay?.moveTop();
+  });
+  app.on('before-quit', (event) => {
+    if (setWallpaper && !restoredForExit) {
+      event.preventDefault();
+      if (!shuttingDown) {
+        shuttingDown = true;
+        overlay?.hide();
+        void setWallpaper('original').finally(() => {
+          restoredForExit = true;
+          app.quit();
+        });
+      }
+      return;
+    }
     shuttingDown = true;
     globalShortcut.unregisterAll();
     tray?.destroy();

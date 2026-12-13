@@ -58,11 +58,11 @@ export function createMotion({ width, paint, settle, expand }) {
 
     // Damped spring on the free fabric, never on the pointer itself.
     const displacement = (progress - before) * travel();
-    lag = clamp(lag + displacement * .54, -72, 72);
+    lag = clamp(lag + displacement * .61, -92, 92);
     const steps = Math.ceil(dt * 120);
     const step = dt / steps;
     for (let i = 0; i < steps; i++) {
-      velocity += (-460 * lag - 32 * velocity) * step;
+      velocity += (-330 * lag - 21 * velocity) * step;
       lag += velocity * step;
     }
     if (Math.abs(lag) < .12 && Math.abs(velocity) < 3) lag = velocity = 0;
@@ -92,7 +92,7 @@ export function createMotion({ width, paint, settle, expand }) {
     const reachesEnd = fromClosed ? target <= 0 : target >= 1;
     if (reachesEnd || released) {
       // Consume the final pointer sample even if it arrived between frames.
-      lag = clamp(lag + (target - progress) * travel() * .54, -72, 72);
+      lag = clamp(lag + (target - progress) * travel() * .61, -92, 92);
       progress = target;
       if (reachesEnd) transition(fromClosed ? 'opening' : 'closing');
       else abortDrag();

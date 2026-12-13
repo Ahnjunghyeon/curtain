@@ -12,16 +12,25 @@ button { font: inherit; }
 .grip:active { cursor: grabbing; }
 
 .moving-grip { position: absolute; left: 0; top: 50%; z-index: 1; visibility: hidden; }
-.cloth { background: #193737; overflow: hidden; }
+.cloth { --fabric: url('/teal.webp'); background: #193737; overflow: hidden; }
 .cloth::before {
   content: ''; position: absolute; inset: 0; transform: translateX(var(--edge,0px));
-  background: url('/teal.webp') 0 0 / 100% 100% no-repeat;
+  background: var(--fabric) 0 0 / 100% 100% no-repeat;
 }
-.cloth[data-theme="red"] { background: #862b17; }
-.cloth[data-theme="red"]::before {
-  background: url('/red.webp') 0 0 / 100% 100% no-repeat;
+.cloth[data-theme="red"] { --fabric: url('/red.webp'); background: #862b17; }
+.fold {
+  display: none;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% / 12);
+  transform-origin: top left;
+  background-image: linear-gradient(90deg, rgb(0 0 0 / var(--fold-light, 0)), transparent 40%, rgb(255 233 197 / var(--fold-light, 0)) 65%, transparent), var(--fabric);
+  background-size: 100% 100%, 1200% 100%;
+  background-position: center, var(--sample) center;
+  background-repeat: no-repeat;
 }
-.web-stage { background: #276082 url('/atrium.jpg') center / cover no-repeat; }
+.unfolding .fold { display: block; }
+.web-stage { background: #276082 url('/onsen-hall.jpg') center / cover no-repeat; }
 .web-copy, .palette { display: flex; align-items: center; gap: 4px; }
 .web-copy {
   position: absolute; bottom: 5%; left: 50%; transform: translateX(-50%);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { foldCount, paintFolds } from './fabric';
 import { createMotion, handleWidth } from './motion';
 
 function Grip({ handle, motion, bridge }) {
@@ -79,6 +80,8 @@ function Stage({ bridge }) {
     const grip = handle.current;
     let displayWidth = bridge ? screen.width : innerWidth;
     const fabric = cloth.current;
+    const folds = fabric.children;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const controller = createMotion({
       width: () => bridge ? displayWidth : innerWidth,
       expand() {
@@ -93,6 +96,7 @@ function Stage({ bridge }) {
         grip.classList.toggle('reverse-grip', closed);
         grip.style.visibility = 'visible';
         fabric.hidden = progress === 0 && !lag;
+        fabric.classList.toggle('unfolding', moving && !reducedMotion);
         if (fabric.hidden) return;
         if (!moving) {
           fabric.style.clipPath = 'none';
@@ -110,6 +114,7 @@ function Stage({ bridge }) {
         }
         fabric.style.clipPath = 'polygon(100% 0,100% 100%,' + seam.join(',') + ')';
         fabric.style.setProperty('--edge', Math.max(0, edge) + 'px');
+        if (!reducedMotion) paintFolds(folds, { width: innerWidth, height: innerHeight, edge, progress, lag });
       },
       settle(closed) {
         if (!closed) {
@@ -152,7 +157,10 @@ function Stage({ bridge }) {
   return <main className={bridge ? 'stage' : 'stage web-stage'}>
     {!bridge && !busy && <PreviewControls theme={theme} choose={choose}
       close={() => motion.current.start('auto')} />}
-    <div className="cloth" data-theme={theme} ref={cloth} hidden aria-hidden="true" />
+    <div className="cloth" data-theme={theme} ref={cloth} hidden aria-hidden="true">
+      {Array.from({ length: foldCount }, (_, index) =>
+        <span className="fold" key={index} style={{ '--sample': index * 100 / (foldCount - 1) + '%' }} />)}
+    </div>
     <Grip handle={handle} motion={motion} bridge={bridge} />
   </main>;
 }

@@ -8,8 +8,8 @@ const root = path.resolve(__dirname, '..');
 const children = new Set();
 let closing = false;
 
-function run(binary, args) {
-  const child = spawn(binary, args, { cwd: root, stdio: 'inherit', detached: !windows });
+function run(binary, args, separateWindowsConsole = false) {
+  const child = spawn(binary, args, { cwd: root, stdio: separateWindowsConsole ? 'ignore' : 'inherit', detached: !windows || separateWindowsConsole });
   children.add(child);
   child.on('error', (error) => { console.error(error.message); stop(1); });
   child.on('exit', (code) => {
@@ -19,10 +19,16 @@ function run(binary, args) {
   return child;
 }
 
-let desktop;
-function stop(code) {
+let desktop, desktopBinary;
+async function stop(code) {
   if (closing) return;
   closing = true;
+  if (windows && desktop && desktop.exitCode === null) {
+    const exited = new Promise(resolve => desktop.once('exit', resolve));
+    const request = spawn(desktopBinary, [root, '--curtain-quit'], { windowsHide: true, stdio: 'ignore' });
+    request.on('error', error => console.error(error.message));
+    await Promise.race([exited, delay(32000)]);
+  }
   for (const child of children) {
     if (!child.pid) continue;
     if (windows) {
@@ -63,7 +69,8 @@ async function start() {
       const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
       await response.body?.cancel();
       if (response.ok) {
-        desktop = run(require('electron'), [root, '--curtain-dev-port=' + port]);
+        desktopBinary = require('electron');
+        desktop = run(desktopBinary, [root, '--curtain-dev-port=' + port], windows);
         return;
       }
     } catch {
